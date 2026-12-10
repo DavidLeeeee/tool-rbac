@@ -74,10 +74,30 @@ def test_json_nan_rejected() -> None:
 
 
 def test_deeply_nested_input_is_rejected() -> None:
+    # Whether this hits RecursionError or a plain decode error depends on the Python version and the
+    # platform's C stack size (3.14 on Linux parses much deeper than on Windows). Either way: rejected.
     with pytest.raises(ConfigError, match="invalid JSON"):
         parse_policy("[" * 100_000, "json")
     with pytest.raises(ConfigError, match="invalid TOML"):
         parse_policy("x = " + "[" * 100_000)
+
+
+@pytest.mark.parametrize(
+    ("module", "fmt", "message"),
+    [
+        ("tool_rbac.config.json.loads", "json", "invalid JSON: nested too deeply"),
+        ("tool_rbac.config.tomllib.loads", "toml", "invalid TOML: nested too deeply"),
+    ],
+)
+def test_recursion_error_becomes_config_error(
+    monkeypatch: pytest.MonkeyPatch, module: str, fmt: str, message: str
+) -> None:
+    def explode(*_: object, **__: object) -> object:
+        raise RecursionError
+
+    monkeypatch.setattr(module, explode)
+    with pytest.raises(ConfigError, match=message):
+        parse_policy("{}", fmt)
 
 
 def test_unknown_format() -> None:
