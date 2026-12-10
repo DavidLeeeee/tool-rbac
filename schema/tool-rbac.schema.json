@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/OWNER/tool-rbac/raw/main/schema/tool-rbac.schema.json",
+  "title": "tool-rbac policy",
+  "description": "Role-based permissions for AI agent tool calls. Validation in tool-rbac itself is authoritative; this schema is for editor autocompletion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "roles"],
+  "properties": {
+    "version": {
+      "description": "Policy format version.",
+      "const": 1
+    },
+    "tools": {
+      "description": "Every tool name the application registers. Enables typo warnings.",
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 10000,
+      "items": { "$ref": "#/$defs/toolName" }
+    },
+    "roles": {
+      "description": "Role name -> rules.",
+      "type": "object",
+      "maxProperties": 1000,
+      "propertyNames": { "$ref": "#/$defs/roleName" },
+      "additionalProperties": { "$ref": "#/$defs/role" }
+    }
+  },
+  "$defs": {
+    "toolName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/\\-]{1,256}$"
+    },
+    "pattern": {
+      "description": "Tool name with optional wildcards: * (any run of characters) and ? (one character).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/\\-*?]{1,256}$"
+    },
+    "roleName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:\\-]{1,256}$"
+    },
+    "patternList": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/pattern" }
+    },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "description": "Tools this role may call.",
+          "$ref": "#/$defs/patternList"
+        },
+        "deny": {
+          "description": "Tools this role may never call. Wins over any allow, across all roles.",
+          "$ref": "#/$defs/patternList"
+        },
+        "inherits": {
+          "description": "Roles whose allow and deny rules this role also gets.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/roleName" }
+        }
+      }
+    }
+  }
+}

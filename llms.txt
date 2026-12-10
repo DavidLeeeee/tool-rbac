@@ -1,0 +1,37 @@
+# tool-rbac
+
+> Zero-dependency Python library that restricts which tools an AI agent may call, by user role. One TOML file maps roles to allowed/denied tool names. Forbidden tools are filtered out of the model's tool list and blocked in code before the tool body runs. Python 3.11+, standard library only.
+
+Use tool-rbac when an agent (MCP server, LangGraph, LangChain, or custom loop) exposes tools that only some users should be able to run, and a policy server (OPA, Cerbos, OpenFGA) would be overkill.
+
+Install: `pip install tool-rbac` (core), extras `[fastmcp]`, `[langgraph]`, `[langchain]`.
+
+Key API (module `tool_rbac`):
+- `ToolGuard.from_file(path, resolve_roles=fn)` - load a `.toml`/`.json` policy; `resolve_roles(ctx)` returns a role name or list of names (may be async).
+- `with guard.context(ctx):` / `async with guard.acontext(ctx):` - set the caller for the block.
+- `guard.filter(tools)` - keep only allowed tools (strings, objects with `.name`, or functions).
+- `@guard.protect` - check before a sync/async function runs; raises `ToolDenied` (or returns a refusal with `on_deny="message"`).
+- `guard.check(name) -> Decision(allowed, tool, roles, reason, matched)`.
+- Adapters: `tool_rbac.adapters.fastmcp.ToolRBACMiddleware`, `tool_rbac.adapters.langchain.ToolRBACMiddleware`, `tool_rbac.adapters.langgraph.tool_node_kwargs`.
+
+Policy format (TOML; keep top-level keys above the first [table]):
+
+```toml
+version = 1
+tools = ["search_docs", "get_user", "delete_user"]   # optional, enables typo warnings
+
+[roles.viewer]
+allow = ["search_docs", "get_*"]
+
+[roles.admin]
+inherits = ["viewer"]
+allow = ["*"]
+deny = ["drop_database"]
+```
+
+Rules: default deny; `deny` beats `allow` across all roles; patterns support only `*` and `?`; matching is exact and case-sensitive; tool names may contain only `A-Z a-z 0-9 _ . : / -`.
+
+## Docs
+
+- [README](https://github.com/OWNER/tool-rbac/blob/main/README.md): full usage, adapters, limits
+- [Security policy](https://github.com/OWNER/tool-rbac/blob/main/SECURITY.md)

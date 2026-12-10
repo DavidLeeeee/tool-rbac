@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tools": ["search_docs", "get_user", "query_db", "export_csv", "drop_database"],
+  "roles": {
+    "viewer": {"allow": ["search_docs", "get_*"]},
+    "analyst": {"inherits": ["viewer"], "allow": ["query_db", "export_csv"]},
+    "admin": {"allow": ["*"], "deny": ["drop_database"]}
+  }
+}

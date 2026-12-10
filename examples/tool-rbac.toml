@@ -1,0 +1,15 @@
+#:schema ../schema/tool-rbac.schema.json
+# Keys before the first [table] are top-level: keep `version` and `tools` here.
+version = 1
+tools = ["search_docs", "get_user", "query_db", "export_csv", "delete_user", "drop_database"]
+
+[roles.viewer]
+allow = ["search_docs", "get_*"]
+
+[roles.analyst]
+inherits = ["viewer"]
+allow = ["query_db", "export_csv"]
+
+[roles.admin]
+allow = ["*"]
+deny = ["drop_database"]   # not even admins, from the agent
