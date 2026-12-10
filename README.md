@@ -24,11 +24,15 @@ Telling the model *"only admins may call `delete_user`"* in a prompt is a reques
 
 ## Quick start
 
+Save the policy as **`tool-rbac.toml`** in your project root. Any name works as long as it ends in `.toml` or `.json`, but this is the conventional one.
+Full, commented examples with several roles: [English](https://github.com/DavidLeeeee/tool-rbac/blob/main/tests/fixtures/tool-rbac_en.toml) · [한국어](https://github.com/DavidLeeeee/tool-rbac/blob/main/tests/fixtures/tool-rbac_ko.toml).
+
 `tool-rbac.toml`:
 
 ```toml
 version = 1
-# Optional: list your tools to catch typos in patterns.
+# Optional but recommended: list your tools. Any tool NOT listed is always denied,
+# even for `allow = ["*"]`, and patterns are checked for typos.
 # Keep top-level keys ABOVE the first [table] - TOML puts later keys inside that table.
 tools = ["search_docs", "get_user", "query_db", "delete_user"]
 
@@ -60,25 +64,55 @@ with guard.context(current_user):   # one context per request (thread- and async
 
 No context, no roles, an unknown role, or a failing resolver → **denied**. There is no setting to make the default "allow".
 
+A relative path is resolved against the current working directory, which differs between servers, tests and containers. Build it from your code's location instead (a missing file stops startup; it never opens access):
+
+```python
+from pathlib import Path
+
+guard = ToolGuard.from_file(Path(__file__).resolve().parent / "tool-rbac.toml", resolve_roles=...)
+```
+
 ## Rules
 
 For the caller's roles (unknown roles are ignored), in order:
 
 1. Invalid tool name → deny (`invalid_tool`)
 2. No known role → deny (`no_role`)
-3. Any `deny` pattern matches → deny (`denied_by_rule`) — deny always wins, across all roles
-4. Any `allow` pattern matches → **allow** (`allowed`)
-5. Otherwise → deny (`no_rule`)
+3. A `tools` list is declared and does not name the tool → deny (`no_rule`, matched `"tools: not declared"`)
+4. Any `deny` pattern matches → deny (`denied_by_rule`) — deny always wins, across all roles
+5. Any `allow` pattern matches → **allow** (`allowed`)
+6. Otherwise → deny (`no_rule`)
 
 | Key | Meaning |
 | --- | --- |
 | `version` | Required. Must be `1`. |
-| `tools` | Optional. Every tool name your app registers; enables typo warnings. |
+| `tools` | Optional. Every tool name your app registers. When present, tools not in it are always denied, and patterns are checked for typos. Leave it out only if tool names are not known up front (e.g. dynamically mounted MCP servers). |
 | `roles.<name>.allow` | Tool names or patterns this role may call. |
 | `roles.<name>.deny` | Tool names or patterns this role may never call. Wins over any `allow`. |
 | `roles.<name>.inherits` | Roles whose `allow` and `deny` this role also gets. |
 
 **Patterns** support `*` (any run of characters) and `?` (one character) only. Matching is exact and case-sensitive on every OS (not `fnmatch`). Tool names may contain `A-Z a-z 0-9 _ . : / -`; any other name (spaces, Unicode look-alikes, control characters) is denied.
+
+Roles are written as `[roles.<name>]` tables. A role written as a top-level `[manager]` table is rejected with a hint.
+
+### Users with several roles: deny always wins
+
+A user's roles are combined: allows add up, but **a `deny` in any of them blocks the tool for that user**, even if another role allows it. With
+
+```toml
+[roles.manager]
+inherits = ["normal"]
+deny = ["get_user"]
+
+[roles.admin]
+allow = ["*"]
+```
+
+a user holding both `manager` and `admin` **cannot** call `get_user`. To avoid surprises:
+
+- Use `deny` only for tools a role must never reach, whatever else the user holds (e.g. `delete_user` from the agent).
+- To give a role *less* than another, list fewer tools in its `allow` instead of inheriting everything and denying some.
+- Check real combinations with `tool-rbac explain tool-rbac.toml --role manager --role admin`.
 
 Policies can also be JSON (`.json`) or a Python dict (`ToolGuard.from_dict`). Everything is validated at load time: unknown keys, wrong types, inheritance cycles and over-deep chains stop your app from starting instead of silently mis-authorizing.
 
@@ -133,7 +167,7 @@ with guard.context(current_user):
 
 ### Anything else
 
-`guard.filter(tools)` takes strings, objects with a `.name`, or functions (`__name__`); pass `name=` for anything else. `@guard.protect` works on sync and async functions.
+`guard.filter(tools)` takes strings, objects with a `.name`, or functions (the `@guard.protect("name")` name, else `__name__`); pass `name=` for anything else. `@guard.protect` works on sync and async functions.
 
 ## More
 
@@ -155,6 +189,7 @@ The default refusal text says only that permission is denied; it never reveals w
 
 ```bash
 tool-rbac validate tool-rbac.toml            # exit 1 if invalid; --strict also fails on warnings
+                                             # and on a missing `tools` list
 tool-rbac explain tool-rbac.toml --role analyst
 tool-rbac explain tool-rbac.toml --role admin --tool drop_database
 ```

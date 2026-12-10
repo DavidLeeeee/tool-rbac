@@ -28,8 +28,24 @@ def test_validate_strict_fails_on_warnings(capsys: pytest.CaptureFixture[str]) -
 def test_validate_without_tools(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "p.json"
     path.write_text('{"version": 1, "roles": {"a": {"allow": ["x"]}}}')
-    assert main(["validate", "--strict", str(path)]) == 0
+    assert main(["validate", str(path)]) == 0
     assert "no tools list" in capsys.readouterr().out
+
+
+def test_validate_strict_requires_tools_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "p.json"
+    path.write_text('{"version": 1, "roles": {"a": {"allow": ["x"]}}}')
+    assert main(["validate", "--strict", str(path)]) == 1
+    err = capsys.readouterr().err
+    assert "no 'tools' list" in err
+    assert "1 warning(s)" in err
+
+
+def test_validate_strict_passes_with_tools_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "p.json"
+    path.write_text('{"version": 1, "tools": ["x"], "roles": {"a": {"allow": ["x"]}}}')
+    assert main(["validate", "--strict", str(path)]) == 0
+    assert "ok: 1 roles, 1 tools" in capsys.readouterr().out
 
 
 def test_validate_invalid(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -56,8 +72,15 @@ def test_explain_specific_tools(capsys: pytest.CaptureFixture[str]) -> None:
     )
     out, err = capsys.readouterr()
     assert "DENY  drop_database  (admin.deny: drop_database)" in out
-    assert "ALLOW x  (admin.allow: *)" in out
+    assert "DENY  x  (tools: not declared)" in out
     assert "ghost" in err
+
+
+def test_explain_wildcard_without_tools_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "p.toml"
+    path.write_text('version = 1\n[roles.admin]\nallow = ["*"]\n')
+    assert main(["explain", str(path), "--role", "admin", "--tool", "anything"]) == 0
+    assert "ALLOW anything  (admin.allow: *)" in capsys.readouterr().out
 
 
 def test_explain_without_tools_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

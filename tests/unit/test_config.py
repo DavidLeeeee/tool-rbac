@@ -97,3 +97,29 @@ def test_parse_without_source_keeps_message() -> None:
     with pytest.raises(ConfigError) as info:
         parse_policy('version = 1\n[roles.a]\nallow = ["bad name"]\n')
     assert info.value.where == "roles.a.allow[0]"
+
+
+def test_role_written_as_top_level_table_gets_a_hint() -> None:
+    text = 'version = 1\n[manager]\nallow = ["x"]\n'
+    with pytest.raises(
+        ConfigError, match=r"unknown top-level table 'manager': roles must be written as \[roles\.manager\]"
+    ):
+        parse_policy(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "version = 1\n[manager]\nfoo = 1\n",  # not role-shaped
+        "version = 1\n[manager]\n",  # empty table
+        'version = 1\nmanager = "x"\n',  # not a table
+    ],
+)
+def test_other_unknown_top_level_keys_keep_the_generic_error(text: str) -> None:
+    with pytest.raises(ConfigError, match=r"unknown key\(s\) \['manager'\]"):
+        parse_policy(text)
+
+
+def test_top_level_role_hint_never_echoes_an_invalid_name() -> None:
+    with pytest.raises(ConfigError, match=r"\[roles\.<name>\]"):
+        parse_policy('version = 1\n["bad name"]\ndeny = ["x"]\n')

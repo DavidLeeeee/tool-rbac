@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/OWNER/tool-rbac/raw/main/schema/tool-rbac.schema.json",
+  "$id": "https://github.com/DavidLeeeee/tool-rbac/raw/main/schema/tool-rbac.schema.json",
   "title": "tool-rbac policy",
   "description": "Role-based permissions for AI agent tool calls. Validation in tool-rbac itself is authoritative; this schema is for editor autocompletion.",
   "type": "object",
@@ -12,7 +12,7 @@
       "const": 1
     },
     "tools": {
-      "description": "Every tool name the application registers. Enables typo warnings.",
+      "description": "Every tool name the application registers. When present, any tool not listed here is always denied (even by allow = [\"*\"]), and patterns are checked for typos.",
       "type": "array",
       "uniqueItems": true,
       "maxItems": 10000,

@@ -12,7 +12,10 @@ from tool_rbac.decision import Decision, Reason
 from tool_rbac.errors import ConfigError
 from tool_rbac.patterns import Pattern, is_valid_role_name, is_valid_tool_name
 
-__all__ = ["Policy", "RoleRules"]
+__all__ = ["UNDECLARED_TOOL", "Policy", "RoleRules"]
+
+UNDECLARED_TOOL = "tools: not declared"
+"""``Decision.matched`` when a tool is denied because the ``tools`` list does not name it."""
 
 SUPPORTED_VERSIONS = (1,)
 MAX_ROLES = 1_000
@@ -75,6 +78,7 @@ class Policy:
         """Validate *data* (as parsed from TOML or JSON) and build a policy."""
         if not isinstance(data, Mapping):
             raise ConfigError(f"policy must be a table/object, got {type(data).__name__}")
+        _check_top_level_roles(data)
         _check_keys(data, _TOP_KEYS, where="policy")
 
         if "version" not in data:
@@ -159,15 +163,22 @@ class Policy:
     def decide(self, roles: Iterable[str], tool: object) -> Decision:
         """Decide whether a caller holding *roles* may call *tool*.
 
-        Order: invalid tool name -> no known role -> any ``deny`` match ->
-        any ``allow`` match -> deny by default.
+        Order: invalid tool name -> no known role -> not in the declared
+        ``tools`` list (if there is one) -> any ``deny`` match -> any
+        ``allow`` match -> deny by default.
+
+        A single role may be passed as a plain string.
         """
+        if isinstance(roles, str):
+            roles = (roles,)
         known = self.known_roles(roles)
         if not isinstance(tool, str) or not is_valid_tool_name(tool):
             shown = tool if isinstance(tool, str) and len(tool) <= 64 and tool.isprintable() else "<invalid>"
             return Decision(False, shown, known, Reason.INVALID_TOOL)
         if not known:
             return Decision(False, tool, known, Reason.NO_ROLE)
+        if self._tools is not None and tool not in self._tools:
+            return Decision(False, tool, known, Reason.NO_RULE, UNDECLARED_TOOL)
         result: Decision = self._decide_cached(known, tool)
         return result
 
@@ -209,6 +220,19 @@ def _check_keys(table: Mapping[Any, Any], allowed: frozenset[str], *, where: str
         raise ConfigError(
             f"unknown key(s) {sorted(map(str, unknown))}; allowed: {sorted(allowed)}", where=where
         )
+
+
+def _check_top_level_roles(data: Mapping[Any, Any]) -> None:
+    """Point at the likely mistake when a role is written as ``[manager]`` instead of ``[roles.manager]``."""
+    for key, value in data.items():
+        if key in _TOP_KEYS or not isinstance(value, Mapping):
+            continue
+        if value.keys() and set(value.keys()) <= _ROLE_KEYS:
+            shown = key if isinstance(key, str) and is_valid_role_name(key) else "<name>"
+            raise ConfigError(
+                f"unknown top-level table {str(key)!r}: roles must be written as [roles.{shown}]",
+                where="policy",
+            )
 
 
 def _string_list(value: object, *, where: str, limit: int) -> list[str]:

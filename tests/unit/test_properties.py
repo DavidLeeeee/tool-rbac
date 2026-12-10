@@ -64,6 +64,26 @@ def test_adding_a_role_never_removes_a_deny(
         assert not policy.decide([*roles, extra], tool).allowed
 
 
+@given(policies(), st.lists(NAME, max_size=5, unique=True), st.lists(ROLE, max_size=4), NAME)
+def test_undeclared_tools_are_always_denied(
+    data: dict[str, Any], tools: list[str], roles: list[str], tool: str
+) -> None:
+    policy = Policy.from_dict({**data, "tools": tools})
+    decision = policy.decide(roles, tool)
+    if tool not in tools:
+        assert not decision.allowed
+    elif decision.allowed:
+        assert decision.reason is Reason.ALLOWED
+
+
+@given(policies(), st.lists(NAME, max_size=5, unique=True), st.lists(ROLE, max_size=4), NAME)
+def test_declaring_tools_never_widens_access(
+    data: dict[str, Any], tools: list[str], roles: list[str], tool: str
+) -> None:
+    if Policy.from_dict({**data, "tools": tools}).decide(roles, tool).allowed:
+        assert Policy.from_dict(data).decide(roles, tool).allowed
+
+
 @given(policies(), st.text(max_size=20))
 def test_any_text_is_decided_without_crashing(data: dict[str, Any], tool: str) -> None:
     decision = Policy.from_dict(data).decide(["r0", "r1", "r2", "r3"], tool)

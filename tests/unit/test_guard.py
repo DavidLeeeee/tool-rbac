@@ -260,6 +260,26 @@ def test_filter_name_sources(guard: ToolGuard) -> None:
     assert kept == tools[:3]
 
 
+def test_filter_uses_protect_name(guard: ToolGuard) -> None:
+    @guard.protect("query_db")
+    def run_sql() -> str:
+        return "ran"
+
+    @guard.protect("drop_database")
+    def get_stats() -> str:  # function name would be allowed by "get_*"; the protect name is not
+        return "dropped"
+
+    with guard.context({"roles": ["analyst"]}):
+        assert guard.filter([run_sql, get_stats]) == [run_sql]
+        assert run_sql() == "ran"
+        with pytest.raises(ToolDenied):
+            get_stats()
+
+
+def test_filter_drops_undeclared_tools(guard: ToolGuard) -> None:
+    assert guard.filter(["query_db", "secret_tool"], roles="admin") == ["query_db"]
+
+
 def test_filter_custom_name_and_order(guard: ToolGuard) -> None:
     tools = [{"id": "query_db"}, {"id": "drop_database"}, {"id": "get_user"}]
     kept = guard.filter(tools, name=lambda t: t["id"], roles="admin")

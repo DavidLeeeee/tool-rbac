@@ -18,7 +18,7 @@ Policy format (TOML; keep top-level keys above the first [table]):
 
 ```toml
 version = 1
-tools = ["search_docs", "get_user", "delete_user"]   # optional, enables typo warnings
+tools = ["search_docs", "get_user", "delete_user", "drop_database"]   # optional; tools not listed are always denied
 
 [roles.viewer]
 allow = ["search_docs", "get_*"]
@@ -29,9 +29,9 @@ allow = ["*"]
 deny = ["drop_database"]
 ```
 
-Rules: default deny; `deny` beats `allow` across all roles; patterns support only `*` and `?`; matching is exact and case-sensitive; tool names may contain only `A-Z a-z 0-9 _ . : / -`.
+Rules: default deny; if `tools` is declared, unlisted tools are always denied; `deny` beats `allow` across all roles; patterns support only `*` and `?`; matching is exact and case-sensitive; tool names may contain only `A-Z a-z 0-9 _ . : / -`.
 
 ## Docs
 
-- [README](https://github.com/OWNER/tool-rbac/blob/main/README.md): full usage, adapters, limits
-- [Security policy](https://github.com/OWNER/tool-rbac/blob/main/SECURITY.md)
+- [README](https://github.com/DavidLeeeee/tool-rbac/blob/main/README.md): full usage, adapters, limits
+- [Security policy](https://github.com/DavidLeeeee/tool-rbac/blob/main/SECURITY.md)

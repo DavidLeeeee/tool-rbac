@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from tool_rbac import ConfigError, Policy, Reason
-from tool_rbac.policy import MAX_INHERIT_DEPTH, MAX_ROLES, MAX_TOTAL_PATTERNS
+from tool_rbac.policy import MAX_INHERIT_DEPTH, MAX_ROLES, MAX_TOTAL_PATTERNS, UNDECLARED_TOOL
 
 
 def build(roles: dict[str, Any], **extra: Any) -> Policy:
@@ -56,6 +56,42 @@ def test_multiple_roles_union(basic: dict[str, Any]) -> None:
     d = policy.decide(["viewer", "analyst"], "query_db")
     assert d.allowed
     assert d.roles == ("analyst", "viewer")
+
+
+def test_undeclared_tool_is_denied_even_by_wildcard(basic: dict[str, Any]) -> None:
+    policy = Policy.from_dict(basic)
+    d = policy.decide(["admin"], "secret_tool")
+    assert not d.allowed
+    assert d.reason is Reason.NO_RULE
+    assert d.matched == UNDECLARED_TOOL
+    assert d.roles == ("admin",)
+    # Declared tools are still decided by the rules.
+    assert policy.decide(["admin"], "query_db").allowed
+    assert policy.decide(["admin"], "drop_database").reason is Reason.DENIED_BY_RULE
+
+
+def test_undeclared_check_runs_after_role_and_name_checks(basic: dict[str, Any]) -> None:
+    policy = Policy.from_dict(basic)
+    assert policy.decide(["ghost"], "secret_tool").reason is Reason.NO_ROLE
+    assert policy.decide(["admin"], "bad name").reason is Reason.INVALID_TOOL
+
+
+def test_without_tools_list_wildcard_allows_any_name() -> None:
+    policy = build({"admin": {"allow": ["*"]}})
+    assert policy.tools is None
+    assert policy.decide(["admin"], "secret_tool").allowed
+
+
+def test_empty_tools_list_denies_everything() -> None:
+    policy = build({"admin": {"allow": ["*"]}}, tools=[])
+    assert policy.decide(["admin"], "anything").matched == UNDECLARED_TOOL
+
+
+def test_single_role_string_is_not_split_into_characters() -> None:
+    policy = build({"a": {"allow": ["x"]}, "admin": {"allow": ["y"]}})
+    assert policy.decide("admin", "y").allowed
+    assert policy.decide("admin", "y").roles == ("admin",)
+    assert not policy.decide("admin", "x").allowed
 
 
 def test_unknown_roles_are_ignored(basic: dict[str, Any]) -> None:

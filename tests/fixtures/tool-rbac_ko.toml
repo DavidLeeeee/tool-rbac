@@ -1,0 +1,30 @@
+# tool-rbac 정책 예제 (한국어 주석)
+# 실제 프로젝트에서는 이 파일을 `tool-rbac.toml`이라는 이름으로 프로젝트 루트에 두세요.
+#
+# 사용자 분류군(역할)을 여러 개 만들고, 분류군마다 쓸 수 있는 Tool을 명시합니다.
+# 여기 적지 않은 Tool과 분류군은 모두 거부됩니다.
+
+# 첫 번째 [표] 앞에 쓴 키만 최상위 키입니다. `version`과 `tools`는 여기에 두세요.
+version = 1
+
+# 앱에 등록된 Tool 전체 목록. 이 목록에 없는 Tool은 `allow = ["*"]`여도 항상 거부됩니다.
+tools = ["search_docs", "get_user", "get_order", "update_order", "refund_order", "export_csv", "delete_user"]
+
+# 일반 사용자: 검색과 조회만
+[roles.normal]
+allow = ["search_docs", "get_*"]
+
+# 매니저: normal 권한을 물려받고, 주문 처리 Tool을 추가
+[roles.manager]
+inherits = ["normal"]
+allow = ["update_order", "refund_order", "export_csv"]
+deny = ["get_user"]                   # 물려받은 것 중 일부는 명시적으로 차단
+
+# 감사 담당: 조회와 내보내기만
+[roles.auditor]
+allow = ["get_*", "export_csv"]
+
+# 관리자: 전부 허용하되, 위험한 Tool은 차단
+[roles.admin]
+allow = ["*"]
+deny = ["delete_user"]                # deny는 allow보다 항상 우선

@@ -25,7 +25,7 @@ keywords = [
     "langchain",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -50,10 +50,10 @@ langchain = ["langchain>=1.0", "langgraph>=1.2", "langchain-core>=1.0"]
 tool-rbac = "tool_rbac.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/OWNER/tool-rbac"
-Repository = "https://github.com/OWNER/tool-rbac"
-Issues = "https://github.com/OWNER/tool-rbac/issues"
-Changelog = "https://github.com/OWNER/tool-rbac/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/DavidLeeeee/tool-rbac"
+Repository = "https://github.com/DavidLeeeee/tool-rbac"
+Issues = "https://github.com/DavidLeeeee/tool-rbac/issues"
+Changelog = "https://github.com/DavidLeeeee/tool-rbac/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [

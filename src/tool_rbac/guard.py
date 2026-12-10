@@ -67,7 +67,8 @@ def normalize_roles(value: object) -> tuple[str, ...]:
 def _default_tool_name(tool: object) -> object:
     if isinstance(tool, str):
         return tool
-    for attr in ("name", "__name__"):
+    # A @guard.protect("name") function must be filtered under the same name it is checked with.
+    for attr in ("__tool_rbac_name__", "name", "__name__"):
         value = getattr(tool, attr, None)
         if isinstance(value, str):
             return value

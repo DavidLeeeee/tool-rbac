@@ -1,0 +1,30 @@
+# tool-rbac policy example (English comments)
+# In a real project, save this file as `tool-rbac.toml` in the project root.
+#
+# Define several user groups (roles) and list exactly which tools each one may use.
+# Any tool or role not written here is denied.
+
+# Only keys before the first [table] are top-level. Keep `version` and `tools` here.
+version = 1
+
+# Every tool your app registers. A tool not in this list is always denied, even by `allow = ["*"]`.
+tools = ["search_docs", "get_user", "get_order", "update_order", "refund_order", "export_csv", "delete_user"]
+
+# Regular users: search and read only
+[roles.normal]
+allow = ["search_docs", "get_*"]
+
+# Managers: everything normal users have, plus order handling
+[roles.manager]
+inherits = ["normal"]
+allow = ["update_order", "refund_order", "export_csv"]
+deny = ["get_user"]                   # explicitly block part of what was inherited
+
+# Auditors: read and export only
+[roles.auditor]
+allow = ["get_*", "export_csv"]
+
+# Admins: everything, except dangerous tools
+[roles.admin]
+allow = ["*"]
+deny = ["delete_user"]                # deny always wins over allow

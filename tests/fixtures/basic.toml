@@ -1,3 +1,5 @@
+# In a real project, save this file as `tool-rbac.toml` in the project root.
+
 # Keys before the first [table] are top-level. Keep `version` and `tools` here.
 version = 1
 tools = ["search_docs", "get_user", "query_db", "export_csv", "drop_database"]

@@ -41,11 +41,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     if args.command == "validate":
-        for warning in policy.warnings:
+        warnings = list(policy.warnings)
+        if args.strict and policy.tools is None:
+            warnings.append(
+                "no 'tools' list: any tool name matching an allow pattern is allowed; "
+                "declare 'tools' so undeclared tools are always denied"
+            )
+        for warning in warnings:
             print(f"warning: {warning}", file=sys.stderr)
         tools = "no tools list" if policy.tools is None else f"{len(policy.tools)} tools"
-        if args.strict and policy.warnings:
-            print(f"failed: {len(policy.warnings)} warning(s) in --strict mode", file=sys.stderr)
+        if args.strict and warnings:
+            print(f"failed: {len(warnings)} warning(s) in --strict mode", file=sys.stderr)
             return 1
         print(f"ok: {len(policy.role_names)} roles, {tools}")
         return 0
