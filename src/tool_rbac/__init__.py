@@ -20,6 +20,7 @@ from tool_rbac._version import __version__
 from tool_rbac.config import load_policy, parse_policy
 from tool_rbac.decision import Decision, Reason
 from tool_rbac.errors import ConfigError, ToolDenied, ToolRBACError
+from tool_rbac.gate import RBACGate
 from tool_rbac.guard import DEFAULT_DENY_MESSAGE, ToolGuard
 from tool_rbac.policy import Policy
 
@@ -30,6 +31,7 @@ __all__ = [
     "ConfigError",
     "Decision",
     "Policy",
+    "RBACGate",
     "Reason",
     "ToolDenied",
     "ToolGuard",

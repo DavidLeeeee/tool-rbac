@@ -165,6 +165,33 @@ with guard.context(current_user):
     graph.invoke(...)
 ```
 
+### tooljigi (several gates together)
+
+tool-rbac works on its own. When you also want an audit log, budgets, approvals or argument checks,
+[tooljigi](https://github.com/DavidLeeeee/tooljigi) chains them, and `RBACGate` plugs tool-rbac in
+(tool-rbac does not depend on tooljigi):
+
+```toml
+# tooljigi.toml - the same roles as tool-rbac.toml, under [rbac]
+version = 1
+
+[rbac]
+tools = ["search_docs", "get_user", "delete_user"]
+
+[rbac.roles.viewer]
+allow = ["search_docs", "get_*"]
+```
+
+```python
+from tooljigi import Jigi
+from tool_rbac import RBACGate
+
+jigi = Jigi.from_file("tooljigi.toml", gates=[RBACGate])   # or: [rbac] policy = "tool-rbac.toml"
+```
+
+Roles come from tooljigi's caller (`principal.roles`). The gate allows what the policy allows and
+denies everything else.
+
 ### Anything else
 
 `guard.filter(tools)` takes strings, objects with a `.name`, or functions (the `@guard.protect("name")` name, else `__name__`); pass `name=` for anything else. `@guard.protect` works on sync and async functions.

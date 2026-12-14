@@ -12,6 +12,7 @@ Key API (module `tool_rbac`):
 - `guard.filter(tools)` - keep only allowed tools (strings, objects with `.name`, or functions).
 - `@guard.protect` - check before a sync/async function runs; raises `ToolDenied` (or returns a refusal with `on_deny="message"`).
 - `guard.check(name) -> Decision(allowed, tool, roles, reason, matched)`.
+- tooljigi gate: `RBACGate(policy_or_path)`; with tooljigi `Jigi.from_file("tooljigi.toml", gates=[RBACGate])` reads `[rbac]` (inline `tools`/`roles`, or `policy = "tool-rbac.toml"`). Allows what the policy allows, denies the rest.
 - Adapters: `tool_rbac.adapters.fastmcp.ToolRBACMiddleware`, `tool_rbac.adapters.langchain.ToolRBACMiddleware`, `tool_rbac.adapters.langgraph.tool_node_kwargs`.
 
 Policy format (TOML; keep top-level keys above the first [table]):

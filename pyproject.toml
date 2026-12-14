@@ -23,6 +23,7 @@ keywords = [
     "access-control",
     "langgraph",
     "langchain",
+    "tooljigi",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -69,6 +70,7 @@ adapters = [
     "langgraph>=1.2",
     "langchain>=1.0",
     "langchain-core>=1.0",
+    "tooljigi>=0.2",
 ]
 
 [tool.uv]

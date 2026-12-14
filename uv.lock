@@ -2320,6 +2320,7 @@ adapters = [
     { name = "langchain" },
     { name = "langchain-core" },
     { name = "langgraph" },
+    { name = "tooljigi" },
 ]
 dev = [
     { name = "hypothesis" },
@@ -2347,6 +2348,7 @@ adapters = [
     { name = "langchain", specifier = ">=1.0" },
     { name = "langchain-core", specifier = ">=1.0" },
     { name = "langgraph", specifier = ">=1.2" },
+    { name = "tooljigi", specifier = ">=0.2" },
 ]
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
@@ -2355,6 +2357,15 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=1.0" },
     { name = "pytest-cov", specifier = ">=6" },
     { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "tooljigi"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/9a/9002dea29ec81a473a03b4cfedfcb981222c8fafce090f5cdfc7085512fd/tooljigi-0.2.0.tar.gz", hash = "sha256:14bd61f777d89fbcab01976b50bae4e8c46796ef40d8165c2f1f2a52ddd1668e", size = 44989, upload-time = "2026-12-14T08:44:03.205Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/48/e8c0cc0bacaa393d9df3d322cb1e083b543259b45ceb7b9c81811a75dd2e/tooljigi-0.2.0-py3-none-any.whl", hash = "sha256:ca9bf5c2e2db0dffefad24cd7ad071de5caded41b219b61c6a8841f77761e8fe", size = 30875, upload-time = "2026-12-14T08:44:02.113Z" },
 ]
 
 [[package]]

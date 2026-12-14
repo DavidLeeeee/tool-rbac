@@ -7,6 +7,15 @@ only happen in a new major version.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
+### Added
+
+- `RBACGate`: tool-rbac as a gate for [tooljigi](https://github.com/DavidLeeeee/tooljigi), following the Tool Call
+  Decision Spec v1. `Jigi(gates=[RBACGate])` reads the `[rbac]` section of tooljigi.toml (inline `tools` and
+  `roles`, or `policy = "tool-rbac.toml"`) and takes the caller's roles from `principal.roles`. tool-rbac still
+  has no dependency on tooljigi; the existing API is unchanged.
+
 ## [1.0.0] - 2026-12-10
 
 First public release. The public API (`ToolGuard`, `Decision`, `Reason`, `Policy`, the errors and the
@@ -26,5 +35,6 @@ adapters) and policy schema `version = 1` are stable from this release on.
 - Adapters: FastMCP middleware, LangGraph `ToolNode` interceptors, LangChain `create_agent` middleware.
 - JSON Schema for editor completion, and commented example policies in English and Korean.
 
-[Unreleased]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DavidLeeeee/tool-rbac/releases/tag/v1.0.0
