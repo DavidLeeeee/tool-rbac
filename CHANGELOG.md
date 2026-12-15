@@ -7,6 +7,22 @@ only happen in a new major version.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-15
+
+### Fixed
+
+- `RBACGate` read the caller's roles loosely: it kept the string items of any iterable, so a mapping
+  counted its keys as roles (`{"admin": 0}` gave `admin`) and non-string items were dropped silently.
+  It now uses the same rules as `ToolGuard` (`normalize_roles`) and denies with `invalid_roles` when
+  the roles are not a string or a list/tuple/set of strings. tooljigi always passes a tuple of
+  strings, so tooljigi users see no change.
+
+### Docs
+
+- README: a Stability section (Semantic Versioning, reason codes are part of the API). SECURITY.md: the
+  previous minor release also gets security fixes for six months; deprecation and Python support
+  rules are written down.
+
 ## [1.1.1] - 2026-12-15
 
 ### Changed
@@ -47,7 +63,8 @@ adapters) and policy schema `version = 1` are stable from this release on.
 - Adapters: FastMCP middleware, LangGraph `ToolNode` interceptors, LangChain `create_agent` middleware.
 - JSON Schema for editor completion, and commented example policies in English and Korean.
 
-[Unreleased]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DavidLeeeee/tool-rbac/releases/tag/v1.0.0

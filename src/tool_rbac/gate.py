@@ -10,6 +10,7 @@ from typing import Any
 from tool_rbac.config import load_policy
 from tool_rbac.decision import Decision
 from tool_rbac.errors import ConfigError
+from tool_rbac.guard import normalize_roles
 from tool_rbac.policy import Policy
 
 __all__ = ["RBACGate"]
@@ -69,10 +70,13 @@ class RBACGate:
     def check(self, ctx: Any) -> dict[str, str]:
         """Gate contract: ``allow`` when a role allows the tool, ``deny`` otherwise."""
         principal = getattr(ctx, "principal", None)
-        roles = getattr(principal, "roles", None) or ()
-        if isinstance(roles, str):
-            roles = (roles,)
-        known = tuple(r for r in roles if isinstance(r, str))
+        try:
+            # The same rules as ToolGuard: a string, or a list/tuple/set of strings. A mapping or a
+            # list holding other values is refused rather than read loosely ({"admin": 0} is no role).
+            known = normalize_roles(getattr(principal, "roles", None))
+        except (TypeError, ValueError) as exc:
+            logger.warning("tool_rbac: cannot read the caller's roles (%s); denying", exc)
+            return {"verdict": "deny", "reason": "invalid_roles"}
         decision = self.policy.decide(known, getattr(ctx, "tool", None))
         if self._on_decision is not None:
             try:

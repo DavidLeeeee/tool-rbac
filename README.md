@@ -76,7 +76,7 @@ guard = ToolGuard.from_file(Path(__file__).resolve().parent / "tool-rbac.toml", 
 
 For the caller's roles (unknown roles are ignored), in order:
 
-1. Invalid tool name → deny (`invalid_tool`)
+1. Invalid tool name → deny (`invalid_tool`); with `RBACGate`, roles that are not a string or a list of strings → deny (`invalid_roles`)
 2. No known role → deny (`no_role`)
 3. A `tools` list is declared and does not name the tool → deny (`no_rule`, matched `"tools: not declared"`)
 4. Any `deny` pattern matches → deny (`denied_by_rule`) — deny always wins, across all roles
@@ -237,6 +237,10 @@ If you need attribute- or relationship-based policies, look at [Cerbos](https://
 - Releases are built in GitHub Actions and published with PyPI Trusted Publishing and build attestations.
 
 Report vulnerabilities privately — see [SECURITY.md](SECURITY.md).
+
+## Stability
+
+tool-rbac follows [Semantic Versioning](https://semver.org/). The public API is everything exported in `__all__`, the policy file format (`version = 1`), the `[rbac]` section and the `tool-rbac` CLI. Breaking changes come only in a new major version; something to be removed first warns (`DeprecationWarning`) for at least one minor release. Security fixes go to the latest minor release, and for six months to the one before it (see [SECURITY.md](SECURITY.md)). Reason codes (`allowed`, `no_role`, `no_rule`, `denied_by_rule`, `invalid_tool`, `invalid_roles`) are part of the API; the matched rule after them is not.
 
 ## License
 

@@ -36,7 +36,7 @@ def test_gate_allows_and_denies(basic: dict[str, Any]) -> None:
     assert gate.check(Ctx("get_user", None)) == {"verdict": "deny", "reason": "no_role"}
     assert gate.check(Ctx("get_user", Principal("viewer")))["verdict"] == "allow"
     assert gate.check(Ctx("get_user", Principal(None)))["reason"] == "no_role"
-    assert gate.check(Ctx("get_user", Principal(["viewer", 3])))["verdict"] == "allow"
+    assert gate.check(Ctx("get_user", Principal(["viewer", 3])))["reason"] == "invalid_roles"
     assert gate.check(Ctx(None))["reason"] == "invalid_tool"
     assert gate.name == "rbac"
     assert gate.config_section == "rbac"
@@ -100,3 +100,12 @@ def test_with_tooljigi(tmp_path: Path) -> None:
         assert info.value.decision.reason == "no_rule"
     with jigi.context({"id": "u2", "roles": ["admin"]}):
         assert jigi.execute("delete_user", {}, lambda args: "deleted") == "deleted"
+
+
+@pytest.mark.parametrize("roles", [{"admin": 1}, ["admin", 1], 5, ["x"] * 300])
+def test_roles_that_are_not_a_list_of_strings_are_refused(roles: object) -> None:
+    """Re-review: a mapping used to count its keys as roles ({"admin": 1} -> admin)."""
+    gate = RBACGate(Policy.from_dict({"version": 1, "roles": {"admin": {"allow": ["*"]}}}))
+    assert gate.check(Ctx("delete_user", Principal(roles))) == {"verdict": "deny", "reason": "invalid_roles"}
+    assert gate.check(Ctx("delete_user", Principal(("admin",))))["verdict"] == "allow"
+    assert gate.check(Ctx("delete_user", Principal(None)))["verdict"] == "deny"
