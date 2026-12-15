@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from tool_rbac.patterns import MAX_NAME_LENGTH, Pattern, is_valid_role_name, is_valid_tool_name
@@ -93,3 +96,17 @@ def test_invalid_patterns(raw: str) -> None:
 def test_non_string_pattern() -> None:
     with pytest.raises(ValueError):
         Pattern.compile(1)  # type: ignore[arg-type]
+
+
+def test_shared_name_rules() -> None:
+    """The same cases as tooljigi's spec/names.json, so the rule cannot drift between the packages."""
+    cases = json.loads((Path(__file__).parents[1] / "fixtures" / "names.json").read_text(encoding="utf-8"))
+    assert all(is_valid_tool_name(name) for name in cases["valid"])
+    assert not any(is_valid_tool_name(name) for name in cases["invalid"])
+    for case in cases["patterns"]:
+        pattern = Pattern.compile(case["pattern"])
+        assert all(pattern.matches(name) for name in case["matches"])
+        assert not any(pattern.matches(name) for name in case["rejects"])
+    for raw in cases["invalid_patterns"]:
+        with pytest.raises(ValueError):
+            Pattern.compile(raw)

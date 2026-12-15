@@ -7,6 +7,18 @@ only happen in a new major version.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-15
+
+### Changed
+
+- `ToolGuard` keeps its caller in one module-level ContextVar instead of creating one per guard (the
+  Python docs advise against per-instance ContextVars: a context keeps each one alive).
+
+### Tests
+
+- Tool-name rules are checked against the same cases as tooljigi (`tests/fixtures/names.json`, a copy of
+  tooljigi's `spec/names.json`), so the two packages cannot drift apart.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added
@@ -35,6 +47,7 @@ adapters) and policy schema `version = 1` are stable from this release on.
 - Adapters: FastMCP middleware, LangGraph `ToolNode` interceptors, LangChain `create_agent` middleware.
 - JSON Schema for editor completion, and commented example policies in English and Korean.
 
-[Unreleased]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DavidLeeeee/tool-rbac/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DavidLeeeee/tool-rbac/releases/tag/v1.0.0

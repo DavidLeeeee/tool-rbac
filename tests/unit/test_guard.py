@@ -58,6 +58,17 @@ def test_context_sets_and_restores(guard: ToolGuard) -> None:
     assert guard.current_roles() is None
 
 
+def test_contexts_of_two_guards_are_independent(basic: dict[str, Any]) -> None:
+    a = ToolGuard.from_dict(basic, roles_of)
+    b = ToolGuard.from_dict(basic, roles_of)
+    with a.context({"roles": ["viewer"]}):
+        assert b.current_roles() is None
+        with b.context({"roles": ["admin"]}):
+            assert (a.current_roles(), b.current_roles()) == (("viewer",), ("admin",))
+        assert b.current_roles() is None
+    assert a.current_roles() is None
+
+
 def test_context_restored_after_exception(guard: ToolGuard) -> None:
     with pytest.raises(RuntimeError), guard.context({"roles": ["admin"]}):
         raise RuntimeError

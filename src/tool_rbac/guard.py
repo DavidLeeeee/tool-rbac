@@ -4,19 +4,47 @@ from __future__ import annotations
 
 import functools
 import inspect
+import itertools
 import logging
 import os
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
 from dataclasses import dataclass
-from typing import Any, Literal, TypeAlias, TypeVar, cast, overload
+from types import MappingProxyType
+from typing import Any, Generic, Literal, TypeAlias, TypeVar, cast, overload
 
 from tool_rbac.config import load_policy
 from tool_rbac.decision import Decision, Reason
 from tool_rbac.errors import ToolDenied
 from tool_rbac.patterns import is_valid_tool_name
 from tool_rbac.policy import Policy
+
+# One module-level ContextVar for every instance (the Python docs advise against creating
+# them per instance: a context keeps each one alive). Each instance owns one key in it.
+_SLOTS: ContextVar[Mapping[int, Any]] = ContextVar("tool_rbac_slots", default=MappingProxyType({}))
+_SLOT_KEYS = itertools.count()
+_V = TypeVar("_V")
+
+
+class _Slot(Generic[_V]):
+    """A per-instance value in the current context, with the ``ContextVar`` interface."""
+
+    __slots__ = ("_default", "_key")
+
+    def __init__(self, default: _V) -> None:
+        self._key = next(_SLOT_KEYS)
+        self._default = default
+
+    def get(self) -> _V:
+        return cast(_V, _SLOTS.get().get(self._key, self._default))
+
+    def set(self, value: _V) -> Token[Mapping[int, Any]]:
+        return _SLOTS.set(MappingProxyType({**_SLOTS.get(), self._key: value}))
+
+    def reset(self, token: Token[Mapping[int, Any]]) -> None:
+        _SLOTS.reset(token)
+
 
 __all__ = ["DEFAULT_DENY_MESSAGE", "OnDeny", "RolesValue", "ToolGuard"]
 
@@ -134,7 +162,7 @@ class ToolGuard:
         self._on_decision = on_decision
         self._on_deny: OnDeny = on_deny
         self._deny_message = deny_message
-        self._scope: ContextVar[_Scope | None] = ContextVar(f"tool_rbac_scope_{id(self):x}", default=None)
+        self._scope: _Slot[_Scope | None] = _Slot(None)
 
     # ------------------------------------------------------------- creation
 
